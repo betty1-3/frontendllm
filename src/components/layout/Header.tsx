@@ -34,16 +34,64 @@ export function Header() {
       setListening(false);
     };
 
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      console.log('🎤 Voice Command:', transcript);
+   recognition.onresult = (event: any) => {
+  const result = event.results[event.results.length - 1];
 
-      // 🔜 Later: send transcript to backend
-      // fetch('/api/voice-command', { method: 'POST', body: transcript });
-    };
+  if (!result.isFinal) return;
+
+  const transcript = result[0].transcript.trim();
+  if (!transcript) return;
+
+  console.log('🎤 Voice Command:', transcript);
+
+  sendTextToBackend(transcript);
+};
+
 
     recognitionRef.current = recognition;
   }, []);
+  const sendTextToBackend = async (text: string) => {
+  try {
+    const response = await fetch(
+      'https://backendllm-uoeo.onrender.com/',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_command: text,
+          ambient_temperature: 30,
+          occupancy: false,
+          ac_power: 'on',
+          set_temperature: 22,
+          total_current_load: 5.0,
+          cumulative_energy: 14.2,
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      console.error('Backend error');
+      return;
+    }
+
+    const data = await response.json();
+    const actions = Array.isArray(data.actions) ? data.actions : [];
+
+    const summary =
+      actions.length === 0
+        ? 'No action is needed right now.'
+        : actions
+            .map((a: any) => `${a.action.replace('_', ' ')} ${a.device}`)
+            .join(', ');
+
+    // 🔊 Speak response
+    const utterance = new SpeechSynthesisUtterance(summary);
+    speechSynthesis.speak(utterance);
+  } catch (err) {
+    console.error('Fetch error:', err);
+  }
+};
+
 
   const handleMicClick = () => {
     if (!recognitionRef.current) return;
