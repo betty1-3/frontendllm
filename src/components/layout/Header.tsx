@@ -53,7 +53,7 @@ export function Header() {
   const sendTextToBackend = async (text: string) => {
   try {
     const response = await fetch(
-      'https://backendllm-uoeo.onrender.com/',
+      'https://backendllm-uoeo.onrender.com/decide',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
